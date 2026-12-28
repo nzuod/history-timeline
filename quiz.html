@@ -1030,7 +1030,7 @@ window.ShareIO = (function () {
 const CFG=(typeof PAGE_CONFIG!=="undefined"&&PAGE_CONFIG)||{};
 const REGION_KEY={"日本（歴総）":"japan","中国":"china","イスラム・中央アジア":"islam","インド":"india",
   "東南アジア・オセアニア":"seasia","南アメリカ":"southam","アフリカ":"africa",
-  "ヨーロッパ・アメリカ":"europe","全地域":"all"};
+  "ヨーロッパ・アメリカ":"europe","全地域":"all","演出確認":"fxcheck"};
 // 全地域モード（地域タブの「全地域」）: 地域の概念を外し、太字561件全部から
 // ごっちゃに出す。ダミーと品質ルールは対象の地域基準で効かせる。
 // 地域の表示順は出来事の件数順（ヨーロッパ1099・中国459・イスラム358・
@@ -1039,9 +1039,10 @@ const REGION_KEY={"日本（歴総）":"japan","中国":"china","イスラム・
 const REGION_ORDER_KEYS=CFG.regionOrderKeys||["europe","china","islam","africa","seasia","india","southam"];
 const REGION_LABEL={japan:"日本（歴総）",china:"中国",islam:"イスラム・中央アジア",india:"インド",
   seasia:"東南アジア・オセアニア",southam:"南アメリカ",africa:"アフリカ",
-  europe:"ヨーロッパ・アメリカ",all:CFG.allLabel||"全地域"};
+  europe:"ヨーロッパ・アメリカ",all:CFG.allLabel||"全地域",fxcheck:"演出確認"};
 const SUBJECT={japan:"japan-events",china:"china-events",islam:"islam-events",india:"india-events",
-  seasia:"seasia-events",southam:"southam-events",africa:"africa-events",europe:"europe"};
+  seasia:"seasia-events",southam:"southam-events",africa:"africa-events",europe:"europe",
+  fxcheck:"fxcheck-events"}; // 演出確認は記録に書かないので実際には使われない
 const DYNASTY_SUBJECT=CFG.noDynasty?{}:{china:"china",islam:"islam"};
 // 全地域モードで太字だけを強制するか（世界史:する / 歴史総合:しない。
 // 歴総は埋め込みプール自体が歴総範囲なので全件から出す）
@@ -1050,6 +1051,11 @@ const TOTAL_ITEMS=2739; // 歴史の総項目数（世界史のみ。日本283�
 const LS_QUIZ="history-timeline-quiz-v1";
 const LS_CUSTOM="history-timeline-custom-v1";
 const NO_GAME=!!CFG.noGame; // 育成なし（歴史総合ページ）
+// 演出確認タブ（一時機能・サイレント）: 生成器の rekiso_config で
+// "fxCheckTab": True にしたページだけ、地域タブに3つ目「演出確認」が増える。
+// 一択問題でコンボ演出を実物で確認するためのもので、記録には一切書かない。
+// 外すときは生成器側の fxCheckTab を消して再生成するだけ（版・履歴は不変）。
+const FX_CHECK_TAB=!!CFG.fxCheckTab;
 const SG=NO_GAME?null:window.StudyGame;
 
 // ---------- 記録（localStorage） ----------
@@ -1192,6 +1198,11 @@ for(const e of EVENTS){
   (allEventsByRegion[k]=allEventsByRegion[k]||[]).push(e);
   if(!CFG.poolFlag||e.pool)(eventsByRegion[k]=eventsByRegion[k]||[]).push(e);
 }
+// 演出確認タブは専用プールを持たない（一覧・成績・定着の集計が空で回るよう
+// eventsByRegion に空配列だけ用意する。allEventsByRegion に入れると政権期間の
+// 構築が QUIZ.regions.fxcheck を引いて落ちるので入れない。
+// 問題は日本史＋世界史のプールから引く）
+if(FX_CHECK_TAB)eventsByRegion.fxcheck=[];
 // 太字（骨格）判定: 生成器が付けた初期太字 e.bold に、年表ページでの
 // ユーザー上書き（history-timeline-custom-v1 の items[key].bold）を重ねる。
 // 年表の effBold と同じ判定・同じキー（地域|年|題名）にする。
@@ -1610,6 +1621,25 @@ function genAllRegionQuestion(recent,lastId,opts){
   return null;
 }
 
+
+// 演出確認タブ用の一択問題（一時機能）: 日本史＋世界史のプールから出来事を
+// 引いて、形式2（年＋分野/土地/政権→出来事）の見た目のまま選択肢を正解1つ
+// だけにする。タップすれば必ず正解でコンボが伸び、節目演出を実物で確認できる。
+// q.fxCheck を付け、answer() 側で記録・ポイント・マーカーへの書き込みを止める。
+function genFxCheckQuestion(){
+  const pool=(eventsByRegion.japan||[]).concat(poolEventsOf("all",{}));
+  if(!pool.length)return null;
+  const e=pick(pool);
+  const rk=REGION_KEY[e.region];
+  const place=(rk==="europe"||rk==="japan")?e.lane:(e.regime||e.lane);
+  const question=rk==="japan"?`${e.year}、${place}の出来事は？`
+    :`${e.year}、${place}で起きたのは？`;
+  const memo=evMemo(rk,e);
+  return {kind:"event",form:2,fxCheck:true,key:`fx:${e.qid}:${++qSeq}`,
+    recordId:e.qid,subject:SUBJECT[rk],regionKey:rk,event:e,heading:null,question,
+    choices:[{text:e.title,correct:true,note:`これが正解。${memo}`}],
+    explanation:memo,profile:evProfile(rk,e)};
+}
 
 // 主語・主体が題名にない型（行き先・目的語だけ。「イベリア半島への侵入」
 // 「渤海を滅ぼす」「洛陽への遷都」「東突厥の征服」「高句麗遠征」等）。
@@ -2611,7 +2641,8 @@ function toast(title,body,kind){
 
 // ---------- UI 状態 ----------
 const REGION_SHORT={japan:CFG.japanShort||"日本",china:"中国",islam:"イスラム",india:"インド",seasia:"東南アジア",
-  southam:"南アメリカ",africa:"アフリカ",europe:"ヨーロッパ",all:CFG.allShort||"全地域"};
+  southam:"南アメリカ",africa:"アフリカ",europe:"ヨーロッパ",all:CFG.allShort||"全地域",
+  fxcheck:"演出確認"};
 const REGION_KEYS=REGIONS.map(r=>REGION_KEY[r]);
 // 歴史総合ページは地域タブを「日本史／世界史」の2つだけにする
 // （日本史=japan、世界史=all の合算プール。地域別タブは廃止）
@@ -2622,7 +2653,8 @@ const LS_REGION=CFG.lsRegion||"history-quiz-region-v1";
 let quizRegion=CFG.defaultRegion||"all";
 try{
   const savedRegion=localStorage.getItem(LS_REGION);
-  const valid=TWO_TABS?["japan","all"]:["all"].concat(REGION_ORDER_KEYS);
+  const valid=TWO_TABS?(FX_CHECK_TAB?["japan","all","fxcheck"]:["japan","all"])
+    :["all"].concat(REGION_ORDER_KEYS);
   if(valid.includes(savedRegion))quizRegion=savedRegion;
 }catch(e){}
 let currentTab="solve"; // solve | grow | list | stats
@@ -2666,7 +2698,10 @@ function nextQuestion(){
   const last=lastByRegion[quizRegion]||null;
   refreshCustomItems(); // 苦手マーカーの増減（定着で外れる等）を毎回取り込む
   let q;
-  if(quizRegion==="all"){
+  if(quizRegion==="fxcheck"){
+    // 演出確認（一時機能）: 一択問題だけを出す。記録には書かない
+    q=genFxCheckQuestion();
+  }else if(quizRegion==="all"){
     // 全地域は太字全部からごっちゃに。王朝カードは出さない
     q=genAllRegionQuestion(recent,last,{boldOnly,weakOnly});
   }else if(poolRestricted()){
@@ -2788,12 +2823,15 @@ function renderSolve(){
   const pct=shownTotal?shownRetained/shownTotal*100:0;
   const comboPop=combo>=2&&combo!==lastComboShown;
   lastComboShown=combo;
+  const isFxCheck=quizRegion==="fxcheck";
   let html=`<div class="solve-head">
     <div class="solve-head-row"><div>
-      <p class="solve-meta">${escQ(REGION_SHORT[quizRegion])} ・ 通算 ${rs.answers} 問`+
-      (rate!==null?` ・ 正解率 ${rate}%`:"")+
-      (rs.streak>0?` ・ ${rs.streak}日連続`:"")+`</p>
-      <p class="solve-retained">${poolRestricted()?poolLabel()+"の定着":"定着"} ${shownRetained} / ${shownTotal}`+
+      <p class="solve-meta">${isFxCheck?"演出確認 ・ 一択問題（記録なし）"
+        :escQ(REGION_SHORT[quizRegion])+" ・ 通算 "+rs.answers+" 問"+
+        (rate!==null?` ・ 正解率 ${rate}%`:"")+
+        (rs.streak>0?` ・ ${rs.streak}日連続`:"")}</p>
+      <p class="solve-retained">${isFxCheck?"タップで正解、コンボを伸ばして演出を見る"
+        :(poolRestricted()?poolLabel()+"の定着":"定着")+" "+shownRetained+" / "+shownTotal}`+
       (sessionAnswered>0?` ・ 今回 ${sessionAnswered}問 ${sessionCorrect}正解`:"")+`</p>
     </div>
     <div class="head-btns">
@@ -2803,20 +2841,20 @@ function renderSolve(){
     <button type="button" class="round-btn" id="soundBtn" aria-label="${soundOn?"効果音をオフにする":"効果音をオンにする"}">${icon(soundOn?"volume":"volumeX",20)}</button>
     </div>
     </div>
-    <div class="gauge-row">
-      <div class="gauge" role="progressbar" aria-valuenow="${shownRetained}" aria-valuemin="0" aria-valuemax="${shownTotal}" aria-label="${poolRestricted()?poolLabel()+"のうち定着した数":"定着した数"}">
+    <div class="gauge-row">`+
+      (isFxCheck?"":`<div class="gauge" role="progressbar" aria-valuenow="${shownRetained}" aria-valuemin="0" aria-valuemax="${shownTotal}" aria-label="${poolRestricted()?poolLabel()+"のうち定着した数":"定着した数"}">
         <span class="gauge-fill gauge-grow" style="width:${pct}%"></span></div>
-      <span class="gauge-num">${shownRetained}/${shownTotal}</span>`+
+      <span class="gauge-num">${shownRetained}/${shownTotal}</span>`)+
       (combo>=2?`<span class="combo${fxFull()?` combo-t${comboTier(combo)}`:""}${comboPop?(fxFull()?` combo-pop-big combo-pop-v${combo%3}`:" combo-pop"):""}">${icon("flame",16)}${combo} 𝑪𝑶𝑴𝑩𝑶</span>`:"")+
-      (fxFull()&&comboMilestone(combo+1)?`<span class="combo-next">あと1問で${combo+1} 𝑪𝑶𝑴𝑩𝑶!</span>`:"")+
-    `</div>
-    <div class="mode-row">
+      ((fxFull()||isFxCheck)&&comboMilestone(combo+1)?`<span class="combo-next">あと1問で${combo+1} 𝑪𝑶𝑴𝑩𝑶!</span>`:"")+
+    `</div>`+
+    (isFxCheck?"":`<div class="mode-row">
       <button type="button" class="mode-toggle${effBoldOnly()?" active":""}" id="boldToggle"
         aria-pressed="${effBoldOnly()}"${quizRegion==="all"&&ALL_BOLD_FORCED?' disabled title="全地域では太字だけが前提だよ"':""}
         aria-label="${quizRegion==="all"&&ALL_BOLD_FORCED?"太字だけ（全地域では常にオン）":`太字だけモードを${boldOnly?"オフ":"オン"}にする`}">太字だけ</button>
       <button type="button" class="mode-toggle${weakOnly?" active":""}" id="weakToggle"
         aria-pressed="${weakOnly}" aria-label="苦手だけモードを${weakOnly?"オフ":"オン"}にする">▲ 苦手だけ</button>
-    </div></div>`;
+    </div>`)+`</div>`;
   if(!q){
     // プールが空（苦手0件・交差0件・出せる形式がない）の空状態
     const emptyMsg=quizRegion==="all"&&ALL_BOLD_FORCED&&weakOnly&&!ps.total
@@ -2854,7 +2892,7 @@ function renderSolve(){
         }).join("")+`</span>`;
     }
     html+=`<article class="quiz-card${fresh?" card-in":""}">`;
-    if(poolRestricted())
+    if(poolRestricted()&&!q.fxCheck)
       html+=`<p class="kind-chip-row">`+
         (effBoldOnly()?`<span class="kind-chip bold-chip">太字</span>`:"")+
         (weakOnly?`<span class="kind-chip weak-chip">▲ 苦手</span>`:"")+`</p>`;
@@ -2886,6 +2924,7 @@ function renderSolve(){
       html+=`</div>`;
     });
     const gaveUp=answered&&q._picked===-1;
+    if(!q.fxCheck) // 演出確認は一択のみ（わからないでコンボを切らない）
     html+=`<button type="button" class="quiz-giveup${gaveUp?" picked":""}" id="giveUpBtn"`+
       ` aria-label="選択肢5：わからない"${answered?" disabled":""}>${icon("help",17)}わからない</button>`;
     if(answered)html+=`<p class="tap-hint">選択肢をタップすると関連解説が出るよ</p>`;
@@ -3511,7 +3550,8 @@ function placePill(pill,btn,animate){
 function renderRegionTabs(){
   const tabs=document.getElementById("tabs");
   if(!tabs)return;
-  const tabLabels=TWO_TABS?["日本（歴総）","全地域"]
+  const tabLabels=TWO_TABS?(FX_CHECK_TAB?["日本（歴総）","全地域","演出確認"]
+      :["日本（歴総）","全地域"])
     :["全地域"].concat(REGION_ORDER_KEYS.map(k=>REGION_LABEL[k]));
   // タブ数に合わせて列数を揃える（2タブで8列のままだと折り返して崩れる）
   tabs.style.gridTemplateColumns=`repeat(${tabLabels.length},minmax(0,1fr))`;
@@ -3581,6 +3621,7 @@ function setTab(tab){
 }
 function answer(picked){
   if(answered||!currentQ)return;
+  if(currentQ.fxCheck&&picked<0)return; // 演出確認に「わからない」はない
   answered=true;
   const q=currentQ;
   q._picked=picked;
@@ -3589,11 +3630,16 @@ function answer(picked){
   sessionAnswered++;
   if(correct)sessionCorrect++;
   const beforeStage=companionStage(metrics().verifiedCount).name;
-  const r=recordAnswer(q,correct);
+  // 演出確認（一時機能）は記録・ポイント・マーカー・定着に一切書かず、
+  // コンボだけ通常通り伸ばして節目演出を出す
+  const r=q.fxCheck
+    ?{gained:0,dailyHit:false,newly:[],comboNow:correct?++combo:(combo=0)}
+    :recordAnswer(q,correct);
   q._gained=r.gained;
   let autoMs=600;
   if(correct){
-    if(fxFull()&&(comboMilestone(r.comboNow)||r.comboNow>=20)){
+    // 演出確認では控えめ設定でも派手め演出を出す（確認が目的なため）
+    if((fxFull()||q.fxCheck)&&(comboMilestone(r.comboNow)||r.comboNow>=20)){
       // 節目（5刻み）ではテンポを止めて演出を見せる。20以降は節目で
       // なくても1コンボごとにバナーが出る（停止は短めにして重ね表示で
       // テンポと両立。タップで即次へ行けるのは維持）。
