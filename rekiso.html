@@ -2293,16 +2293,16 @@ function comboCelebration(c){
   // 各段3候補からランダム。! は各1個。55〜95は50、105〜495は100の候補を引く
   const words={
     5:["𝑵𝑰𝑰𝑰𝑪𝑬!","𝑮𝑶𝑶𝑶𝑫!","𝑾𝑨𝑹𝑴𝑰𝑵𝑮 𝑼𝑷!"],
-    10:["𝑶𝑵 𝑨 𝑹𝑶𝑶𝑳𝑳!","𝑮𝑹𝑬𝑨𝑨𝑨𝑻!","𝑰𝑵 𝑻𝑯𝑬 𝒁𝑶𝑶𝑶𝑶𝑵𝑬!"],
+    10:["𝑶𝑵 𝑨 𝑹𝑶𝑶𝑳𝑳!","𝑮𝑹𝑬𝑨𝑨𝑨𝑻!","𝑰𝑵 𝑻𝑯𝑬 𝒵𝑶𝑶𝑶𝑶𝑵𝑬!"],
     15:["𝑼𝑵𝑺𝑻𝑶𝑷𝑷𝑨𝑩𝑳𝑬!","𝑵𝑶 𝑩𝑹𝑨𝑨𝑨𝑲𝑬𝑺!","𝑼𝑵𝑳𝑰𝑴𝑰𝑻𝑬𝑫!"],
     20:["𝑵𝑶𝑶𝑶𝑶 𝑳𝑰𝑴𝑰𝑻𝑺!","𝑮𝑶𝑶𝑶𝑫 𝑴𝑶𝑫𝑬!","𝑮𝑶𝑫 𝑻𝑰𝑬𝑬𝑬𝑹!"],
-    25:["𝑶𝑼𝑻 𝑶𝑭 𝑪𝑶𝑵𝑻𝑹𝑶𝑶𝑶𝑳!","𝑩𝑬𝒀𝑶𝑵𝑫 𝑹𝑬𝑨𝑨𝑨𝑳𝑰𝑻𝒀!","𝑰𝑵𝑺𝑨𝑨𝑨𝑨𝑵𝑬!"],
-    30:["𝑳𝑬𝑮𝑬𝑵𝑫𝑨𝑨𝑨𝑹𝒀!","𝑴𝒀𝑻𝑯𝑰𝑰𝑰𝑰𝑪!","𝑰𝑪𝑶𝑶𝑶𝑶𝑵𝑰𝑪!"],
-    35:["𝑼𝑵𝑳𝑬𝑨𝑨𝑨𝑺𝑯𝑬𝑫!","𝑭𝑼𝑳𝑳 𝑷𝑶𝑶𝑶𝑶𝑾𝑬𝑹!","𝑭𝑼𝑳𝑳𝒀 𝑨𝑾𝑨𝑨𝑨𝑨𝑲𝑬𝑵𝑬𝑫!"],
+    25:["𝑶𝑼𝑻 𝑶𝑭 𝑪𝑶𝑵𝑻𝑹𝑶𝑶𝑶𝑳!","𝑩𝑬𝒴𝑶𝑵𝑫 𝑹𝑬𝑨𝑨𝑨𝑳𝑰𝑻𝒴!","𝑰𝑵𝑺𝑨𝑨𝑨𝑨𝑵𝑬!"],
+    30:["𝑳𝑬𝑮𝑬𝑵𝑫𝑨𝑨𝑨𝑹𝒴!","𝑴𝒴𝑻𝑯𝑰𝑰𝑰𝑰𝑪!","𝑰𝑪𝑶𝑶𝑶𝑶𝑵𝑰𝑪!"],
+    35:["𝑼𝑵𝑳𝑬𝑨𝑨𝑨𝑺𝑯𝑬𝑫!","𝑭𝑼𝑳𝑳 𝑷𝑶𝑶𝑶𝑶𝑾𝑬𝑹!","𝑭𝑼𝑳𝑳𝒴 𝑨𝑾𝑨𝑨𝑨𝑨𝑲𝑬𝑵𝑬𝑫!"],
     40:["𝑼𝑵𝑻𝑶𝑼𝑼𝑼𝑼𝑪𝑯𝑨𝑩𝑳𝑬!","𝑮𝑶𝑫𝑳𝑰𝑰𝑰𝑰𝑲𝑬!","𝑻𝑯𝑬 𝑼𝑵𝑺𝑻𝑶𝑶𝑶𝑷𝑷𝑨𝑩𝑳𝑬!"],
     45:["𝑶𝑽𝑬𝑹𝑳𝑶𝑶𝑶𝑶𝑹𝑫!","𝑺𝑼𝑷𝑹𝑬𝑬𝑬𝑬𝑴𝑬!","𝑨𝑳𝑳 𝑯𝑨𝑰𝑰𝑰𝑰𝑳!"],
-    50:["𝑻𝑯𝑬 𝑼𝑳𝑻𝑰𝑴𝑨𝑨𝑨𝑨𝑨𝑻𝑬!","𝑬𝑻𝑬𝑹𝑵𝑨𝑨𝑨𝑨𝑨𝑳 𝑮𝑳𝑶𝑹𝒀!","𝑻𝑯𝑬 𝑼𝑵𝑫𝑰𝑺𝑷𝑼𝑻𝑬𝑫 𝑪𝑯𝑨𝑴𝑷𝑰𝑶𝑵!"],
-    100:["𝑻𝑯𝑬 𝑼𝑵𝑩𝑬𝑨𝑻𝑨𝑨𝑨𝑨𝑨𝑨𝑩𝑳𝑬 𝑳𝑬𝑮𝑬𝑵𝑫!","𝑮𝑶𝑫 𝑻𝑰𝑬𝑹 𝑳𝑬𝑮𝑬𝑵𝑫!","𝑩𝑬𝒀𝑶𝑵𝑫 𝑨𝑨𝑨𝑨𝑨𝑳𝑳 𝑳𝑰𝑴𝑰𝑻𝑺!"],
+    50:["𝑻𝑯𝑬 𝑼𝑳𝑻𝑰𝑴𝑨𝑨𝑨𝑨𝑨𝑻𝑬!","𝑬𝑻𝑬𝑹𝑵𝑨𝑨𝑨𝑨𝑨𝑳 𝑮𝑳𝑶𝑹𝒴!","𝑻𝑯𝑬 𝑼𝑵𝑫𝑰𝑺𝑷𝑼𝑻𝑬𝑫 𝑪𝑯𝑨𝑴𝑷𝑰𝑶𝑵!"],
+    100:["𝑻𝑯𝑬 𝑼𝑵𝑩𝑬𝑨𝑻𝑨𝑨𝑨𝑨𝑨𝑨𝑩𝑳𝑬 𝑳𝑬𝑮𝑬𝑵𝑫!","𝑮𝑶𝑫 𝑻𝑰𝑬𝑹 𝑳𝑬𝑮𝑬𝑵𝑫!","𝑩𝑬𝒴𝑶𝑵𝑫 𝑨𝑨𝑨𝑨𝑨𝑳𝑳 𝑳𝑰𝑴𝑰𝑻𝑺!"],
     500:["𝑻𝑯𝑬 𝑼𝑵𝑪𝑯𝑨𝑳𝑳𝑬𝑵𝑮𝑬𝑨𝑩𝑳𝑬 𝑮𝑶𝑫!","𝑻𝑯𝑬 𝑬𝑻𝑬𝑹𝑵𝑨𝑨𝑨𝑨𝑨𝑳 𝑺𝑼𝑷𝑹𝑬𝑴𝑬 𝑶𝑽𝑬𝑹𝑳𝑶𝑹𝑫!","𝑻𝑯𝑬 𝑰𝑵𝑭𝑰𝑵𝑰𝑰𝑰𝑰𝑻𝑬 𝑬𝑴𝑷𝑬𝑹𝑶𝑹!"]};
   const wordKey=c>=500?500:c>=100?100:Math.min(50,Math.floor(c/5)*5);
   const wordCands=words[wordKey]||[];
@@ -2365,7 +2365,7 @@ function comboCelebration(c){
   banner.setAttribute("aria-hidden","true");
   const fontPx=Math.round(Math.min(104,56+c)*(milestone?1:0.92));
   // 途中で改行されないよう、画面幅に収まる上限も付ける
-  // （炎アイコン＋数字＋「 𝑪𝑶𝑴𝑩𝑶!」で約5文字分。拡大アニメーション分も見込む）
+  // （炎アイコン＋数字＋「 COMBO!」で約5文字分。拡大アニメーション分も見込む）
   const fontCapVw=(74/(4.9+0.6*String(c).length)).toFixed(1);
   const raysPx=Math.min(760,420+stage*36+(special?80:0));
   banner.innerHTML=
@@ -2374,7 +2374,7 @@ function comboCelebration(c){
     (c>=40?`<span class="combo-banner-rays rays-rev" style="width:${Math.round(raysPx*0.72)}px;`+
       `height:${Math.round(raysPx*0.72)}px;margin:${-Math.round(raysPx*0.36)}px 0 0 ${-Math.round(raysPx*0.36)}px"></span>`:"")+
     `<span class="combo-banner-num" style="font-size:min(${fontPx}px,${fontCapVw}vw)">${icon("flame",Math.round(fontPx*0.8))}`+
-    `<span class="combo-banner-count">${c}</span> 𝑪𝑶𝑴𝑩𝑶!</span>`+
+    `<span class="combo-banner-count">${c}</span> COMBO!</span>`+
     // 長い文言（100・500）は単語の切れ目で2行に割り、画面幅いっぱいに
     // 大きく出す（fit-to-width。単語の途中では改行しない）
     (()=>{const lines=wordKey>=100
@@ -2628,8 +2628,8 @@ function renderSolve(){
       (isFxCheck?"":`<div class="gauge" role="progressbar" aria-valuenow="${shownRetained}" aria-valuemin="0" aria-valuemax="${shownTotal}" aria-label="${poolRestricted()?poolLabel()+"のうち定着した数":"定着した数"}">
         <span class="gauge-fill gauge-grow" style="width:${pct}%"></span></div>
       <span class="gauge-num">${shownRetained}/${shownTotal}</span>`)+
-      (combo>=2?`<span class="combo${fxFull()?` combo-t${comboTier(combo)}`:""}${comboPop?(fxFull()?` combo-pop-big combo-pop-v${combo%3}`:" combo-pop"):""}">${icon("flame",16)}${combo} 𝑪𝑶𝑴𝑩𝑶</span>`:"")+
-      ((fxFull()||isFxCheck)&&comboMilestone(combo+1)?`<span class="combo-next">あと1問で${combo+1} 𝑪𝑶𝑴𝑩𝑶!</span>`:"")+
+      (combo>=2?`<span class="combo${fxFull()?` combo-t${comboTier(combo)}`:""}${comboPop?(fxFull()?` combo-pop-big combo-pop-v${combo%3}`:" combo-pop"):""}">${icon("flame",16)}${combo} COMBO</span>`:"")+
+      ((fxFull()||isFxCheck)&&comboMilestone(combo+1)?`<span class="combo-next">あと1問で${combo+1} COMBO!</span>`:"")+
     `</div>`+
     (isFxCheck?"":`<div class="mode-row">
       <button type="button" class="mode-toggle${effBoldOnly()?" active":""}" id="boldToggle"
