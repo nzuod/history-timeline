@@ -2415,7 +2415,7 @@ function sfx(kind,opt){
     }else beep(pat[3]*2,0.36,"triangle",t0+pat.length*0.09+0.1);
   }
   else if(kind==="combo20"){
-    // 20以降の毎コンボ用。音程はコンボ数で決定的に上がり続ける
+    // 30以降の毎コンボ用。音程はコンボ数で決定的に上がり続ける
     const c=opt||20,base=784*Math.pow(2,Math.min(c-20,24)/24);
     beep(base,0.13,"square",0);beep(base*1.25,0.15,"square",0.08);
     beep(base*1.5,0.2,"triangle",0.16);beep(base*2,0.24,"triangle",0.26);
@@ -2451,15 +2451,15 @@ function confetti(big,count,seed){
     setTimeout(()=>el.remove(),3400);
   }
 }
-// 節目・20以降毎コンボの強化演出（派手め時のみ）。
+// 節目・30以降毎コンボの強化演出（派手め時のみ）。
 // 設計: 同じコンボ数では毎回同じ見え方（決定的乱数・固定の旋律）で、
 // 5刻みの段階ごとに新しい要素が1つずつ積み上がるラダー。
 //   5: バナー＋放射光＋縁の発光＋紙吹雪
 //   10: ＋フラッシュ
 //   15: ＋画面シェイク＋放射粒子
-//   20: ＋コイン雨（以降1コンボごとにバナー）
+//   20: ＋コイン雨
 //   25: ＋左右の紙吹雪砲＋ズームパンチ＋数字スロット回転
-//   30: ＋色反転フラッシュ＋虹（特別豪華・停止長め）
+//   30: ＋色反転フラッシュ＋虹（特別豪華・停止長め。以降1コンボごとにバナー）
 //   35: ＋星雨
 //   40: ＋二重放射光（逆回転）
 //   45: ＋砲とコインが最大量
@@ -2512,7 +2512,7 @@ function comboCelebration(c){
   const milestone=comboMilestone(c);
   const special=c===30||c===50||c===100||c===500;
   const rng=fxRng(1000+c*77);
-  // 20以降は毎コンボ出るので、前のバナー類は消してから出す（重ねない）
+  // 30以降は毎コンボ出るので、前のバナー類は消してから出す（重ねない）
   document.querySelectorAll(".combo-banner,.combo-burst,.combo-edge-glow")
     .forEach(el=>el.remove());
   // 節目メッセージは英語の煽り文句（数学的英字の太字イタリック、つむ作）。
@@ -3648,15 +3648,15 @@ function answer(picked){
   let autoMs=600;
   if(correct){
     // 演出確認では控えめ設定でも派手め演出を出す（確認が目的なため）
-    if((fxFull()||q.fxCheck)&&(comboMilestone(r.comboNow)||r.comboNow>=20)){
-      // 節目（5刻み）ではテンポを止めて演出を見せる。20以降は節目で
+    if((fxFull()||q.fxCheck)&&(comboMilestone(r.comboNow)||r.comboNow>=30)){
+      // 節目（5刻み）ではテンポを止めて演出を見せる。30以降は節目で
       // なくても1コンボごとにバナーが出る（停止は短めにして重ね表示で
       // テンポと両立。タップで即次へ行けるのは維持）。
-      // 30・50は特別豪華で停止も長め
+      // 20〜29は節目（20・25）だけ。30・50は特別豪華で停止も長め
       const c=r.comboNow,stage=fxStage(c),milestone=comboMilestone(c);
       confetti(false,milestone
         ?Math.min(240,70+stage*20+(c===30||c===50||c===100||c===500?60:0))
-        :Math.min(150,60+(c-20)*4),1000+c*77);
+        :Math.min(150,60+(c-30)*4),1000+c*77);
       sfx(milestone?"milestone":"combo20",c);
       comboCelebration(c);
       autoMs=milestone
