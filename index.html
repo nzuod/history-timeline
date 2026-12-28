@@ -384,9 +384,11 @@ function railTracks(region,lane){
     depth=Math.max(depth,t+1);
     return {a:s[0],b:s[1],name:s[2],approx:!!s[3],track:t};
   });
+  // 帯のない列（歴総年表の統合列）はレール自体を消す
+  if(DATA.hideEmptyRail&&!items.length)return {items,depth:0};
   return {items,depth:Math.max(depth,1)};
 }
-function railWidth(depth){return depth<=1?40:(depth===2?52:68);}
+function railWidth(depth){return depth===0?0:(depth<=1?40:(depth===2?52:68));}
 function railColHtml(region,lane,rowSpan){
   const {items,depth}=railTracks(region,lane);
   const tw=railWidth(depth)/depth;
@@ -492,7 +494,7 @@ function render(){
   const q=document.getElementById("q").value.trim();
   const filtering=q!==""||activeCats.size<Object.keys(COLORS).length||modeFiltering();
   const list=inRegion.filter(e=>activeCats.has(e.cat)&&passModes(e)&&
-    (!q||(e.lane+e.regime+e.colorRegime+e.year+e.title+e.person+e.note).includes(q)));
+    (!q||(e.lane+(e.origLane||"")+e.regime+e.colorRegime+e.year+e.title+e.person+e.note).includes(q)));
   document.getElementById("sub").textContent=`${cur} ${inRegion.length}件中 ${list.length}件を表示。出来事をタップすると太字・マーカー・メモを付けられます。`;
   const learnedRegion=inRegion.filter(e=>hasMark(e,"learned")).length;
   const learnedAll=DATA.events.filter(e=>hasMark(e,"learned")).length;
@@ -649,7 +651,7 @@ const sheet=document.getElementById("sheet"),backdrop=document.getElementById("b
 function openSheet(e){
   sheetEvent=e;
   const it=itemOf(e);
-  const meta=[e.year,e.lane,e.regime||e.colorRegime,e.cat].filter(Boolean).join(" ／ ");
+  const meta=[e.year,e.origLane||e.lane,e.regime||e.colorRegime,e.cat].filter(Boolean).join(" ／ ");
   sheet.innerHTML=`<div class="grip"></div><button id="sheetClose" aria-label="閉じる">×</button>`+
     `<h2>${esc(e.title)}</h2><p class="meta">${esc(meta)}${e.person?" ／ "+esc(e.person):""}</p>`+
     (e.note?`<p class="desc">${esc(e.note)}</p>`:"")+
