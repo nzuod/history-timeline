@@ -1278,8 +1278,10 @@ function closenessScore(regionKey,target,cand){
   const adj=(regionKey==="europe"&&target.cen*cand.cen<0)?cd-1:cd;
   if(adj===0)s+=3;else if(adj===1)s+=1;
   if(cand.cat===target.cat)s+=3;
-  if(regionKey==="europe"){if(cand.lane===target.lane)s+=2;}
-  else if(cand.regime===target.regime)s+=2;
+  // 日本はレーン=分野。形式2（年＋分野→出来事）のダミーを同分野に寄せ、
+  // 分野だけで消せないようにする（時代が同じ分も下で加点する）
+  if(regionKey==="europe"||regionKey==="japan"){if(cand.lane===target.lane)s+=2;}
+  if(regionKey!=="europe"&&cand.regime===target.regime)s+=2;
   const yd=Math.abs(target.ay-cand.ay);
   if(yd<=50)s+=2;else if(yd<=120)s+=1;
   return s;
@@ -1512,7 +1514,12 @@ function genEventQuestion(regionKey,recent,lastId,opts){
   const dupTitles=new Set(QUIZ.regions[regionKey].dupTitles||[]);
   for(let attempt=0;attempt<80;attempt++){
     const roll=rnd();
-    const form=roll<0.2?4:(roll<0.5?1:(roll<0.75?2:3));
+    // 日本は時代当て（形式3）を出さない: 時代区分は7つしかなく、年が
+    // 表示されると時代が一意に決まって切りやすすぎる（つむ指摘）。
+    // その分は年当て（形式1）と出来事当て（形式2）に振り分ける
+    const form=regionKey==="japan"
+      ?(roll<0.2?4:(roll<0.6?1:2))
+      :(roll<0.2?4:(roll<0.5?1:(roll<0.75?2:3)));
     let q=null;
     if(form===4)q=genOrderQuestion(regionKey,evs,isEU,restricted?pool:null);
     else{
@@ -1780,10 +1787,11 @@ function genYearQuestion(regionKey,e,evs,isEU){
   if(isEU){if(e.prec!=="exact"&&e.prec!=="range")return null;}
   else if(e.prec!=="exact")return null;
   // 見出しが政権名になる形式では、土地の特定できない政権名を使わない
-  // （ヨーロッパは土地名が見出しなので対象外）
-  if(!isEU&&(!e.regime||isAmbiguousRegime(e.regime)))return null;
-  // 日本は見出しが時代区分（戦後など）で、多国間の出来事でも帰属が曖昧に
-  // ならないため除外しない（第1次石油危機→戦後の時代当て等）
+  // （ヨーロッパは土地名、日本は分野名が見出しなので対象外）
+  if(!isEU&&regionKey!=="japan"&&(!e.regime||isAmbiguousRegime(e.regime)))return null;
+  if(regionKey==="japan"&&!e.lane)return null;
+  // 日本は見出しが分野（政治・外交など）で、多国間の出来事でも帰属が曖昧に
+  // ならないため除外しない（1973年・経済・社会→第1次石油危機等）
   if(regionKey!=="japan"&&isMultilateralEvent(e)&&
      (isEU?!INTL_LANES.has(e.lane):!isNonRegime(e.regime)))return null;
   const targetWindow=eventWindow(e);
@@ -1795,7 +1803,7 @@ function genYearQuestion(regionKey,e,evs,isEU){
     // ダミーも質問文（年＋土地/政権）を満たしてしまうものは複数正解になる。
     // 世紀表記・期間表記のダミーは年ウィンドウの重なりで判定する
     // （例:「1023年、北宋で起きたのは？」に11世紀の北宋の出来事）
-    const samePlace=isEU?c.lane===e.lane:c.regime===e.regime;
+    const samePlace=(isEU||regionKey==="japan")?c.lane===e.lane:c.regime===e.regime;
     if(samePlace&&windowsOverlap(eventWindow(c),targetWindow))return false;
     return true;
   });
@@ -1810,8 +1818,9 @@ function genYearQuestion(regionKey,e,evs,isEU){
     return yd<=30?4:(yd<=80?2:(yd>400?-8:(yd>200?-4:0)));
   });
   if(!ds)return null;
+  // 日本は年＋時代区分だと時代が自明な分だけ緩いので、年＋分野で聞く
   const question=isEU?`${e.year}、${e.lane}で起きたのは？`
-    :regionKey==="japan"?`${e.year}、${e.regime}の出来事は？`
+    :regionKey==="japan"?`${e.year}、${e.lane}の出来事は？`
     :`${e.year}、${e.regime}で起きたのは？`;
   const memo=evMemo(regionKey,e);
   return {kind:"event",form:2,key:`2:${e.qid}`,recordId:e.qid,subject:SUBJECT[regionKey],
@@ -1858,10 +1867,9 @@ function genRegimeQuestion(regionKey,e,evs,isEU,dupTitles){
         })}),
       explanation:memo,profile:evProfile(regionKey,e)};
   }
-  // 日本は「どの時代？」で時代区分を聞くため、多国間の出来事でも成立する
-  if(regionKey==="japan"){
-    if(!e.regime||isNonRegime(e.regime)||isAmbiguousRegime(e.regime))return null;
-  }else if(!regimeAskable(e))return null;
+  // 日本は時代当てを出さない（時代区分は7つだけで、年表示で一意に決まる）
+  if(regionKey==="japan")return null;
+  if(!regimeAskable(e))return null;
   if(titleLeaksRegime(regionKey,e))return null;
   return regimeChoiceQuestion(regionKey,e,evs);
 }
@@ -1921,9 +1929,7 @@ function regimeChoiceQuestion(regionKey,e,evs){
   const memo=evMemo(regionKey,e);
   return {kind:"event",form:3,key:`3:${e.qid}`,recordId:e.qid,subject:SUBJECT[regionKey],
     regionKey,event:e,heading:e.title,
-    question:regionKey==="japan"
-      ?`${e.year}のこの出来事は、どの時代？`
-      :`${e.year}のこの出来事は、どの政権のもとで起きた？`,
+    question:`${e.year}のこの出来事は、どの政権のもとで起きた？`,
     choices:makeChoices(e.regime,ds.map(d=>d.regime),{
       answer:`これが正解。${memo}`,
       distractors:ds.map(d=>`「${d.regime}」の出来事としては、${evMemo(regionKey,d)}`)}),
@@ -2742,8 +2748,7 @@ function profileHighlightOf(q){
   if(q.profileHighlight)return q.profileHighlight;
   if(q.kind==="event"){
     if(q.form===1)return "年代";
-    if(q.form===3)return q.question.includes("土地")?"土地"
-      :q.question.includes("時代")?"時代":"政権";
+    if(q.form===3)return q.question.includes("土地")?"土地":"政権";
   }
   return null;
 }
