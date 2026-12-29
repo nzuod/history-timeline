@@ -2146,7 +2146,7 @@ REKISO_REGION_ACH.forEach(([rk,label])=>rekisoAddAch(
   `region-bold-${rk}`,`${label}太字制覇`,`${label}の太字を全て定着させる`,
   `regionBold_${rk}`,1,false,
   m=>`${m.regionBold[rk].done}/${m.regionBold[rk].total}`));
-rekisoAddAch("accuracy-80","正答率80%","50問以上解いて通算正答率80%以上にする",
+rekisoAddAch("accuracy-80","正確無比","50問以上解いて通算正答率80%以上にする",
   "accuracy80",1,false,
   m=>m.answers>=50?`正答率${Math.round(m.correct/m.answers*100)}%`:`${m.answers}/50問`);
 [30,100].forEach(n=>{
@@ -2157,27 +2157,27 @@ rekisoAddAch("accuracy-80","正答率80%","50問以上解いて通算正答率80
   rekisoAddAch(`form-event-${n}`,`出来事当て${n}問`,
     `出来事当てで通算${n}問正解する`,"formEventCorrect",n);
 });
-rekisoAddAch("date-all","日付当て制覇","日付当て6件を全て正解する",
+rekisoAddAch("date-all","暦の達人","日付当て6件を全て正解する",
   "dateCorrectCount",6,false,m=>`${m.dateCorrectCount}/${m.dateTotal}`);
-rekisoAddAch("time-5","朝5時台の学習","朝5時台に解く","flag_time5",1,true);
-rekisoAddAch("time-0","深夜0時台の学習","深夜0時台に解く","flag_time0",1,true);
-rekisoAddAch("new-year","元日の学習","1月1日に解く","flag_newYear",1,true);
-rekisoAddAch("hidden-combo-500","500コンボ","500コンボに到達する","bestCombo",500,true);
-rekisoAddAch("hidden-itsme","隠しメッセージ","隠しメッセージを見る","flag_itsme",1,true);
-rekisoAddAch("hidden-giveup-10","わからない10回","「わからない」を10回選ぶ","giveUps",10,true);
-rekisoAddAch("hidden-giveup-streak-5","わからない連続5回",
+rekisoAddAch("time-5","早起き","朝5時台に解く","flag_time5",1,true);
+rekisoAddAch("time-0","夜更かし","深夜0時台に解く","flag_time0",1,true);
+rekisoAddAch("new-year","あけましておめでとう","1月1日に解く","flag_newYear",1,true);
+rekisoAddAch("hidden-combo-500","神コンボ","500コンボに到達する","bestCombo",500,true);
+rekisoAddAch("hidden-itsme","見つけた","隠しメッセージを見る","flag_itsme",1,true);
+rekisoAddAch("hidden-giveup-10","わからないも力","「わからない」を10回選ぶ","giveUps",10,true);
+rekisoAddAch("hidden-giveup-streak-5","迷子",
   "「わからない」を5回連続で選ぶ","giveUpStreak",5,true);
-rekisoAddAch("hidden-comeback","三度目の正直",
+rekisoAddAch("hidden-comeback","リベンジ",
   "同じ問題を3回間違えた後に正解する","flag_comeback",1,true);
-rekisoAddAch("hidden-day-100","1日100問","1日に100問解く","dayAnswersMax",100,true);
-rekisoAddAch("hidden-first-wrong","最初の一問","1問目で間違える","flag_firstWrong",1,true);
-rekisoAddAch("hidden-recovery","立て直し",
+rekisoAddAch("hidden-day-100","百問突破","1日に100問解く","dayAnswersMax",100,true);
+rekisoAddAch("hidden-first-wrong","最初の一歩","1問目で間違える","flag_firstWrong",1,true);
+rekisoAddAch("hidden-recovery","復活",
   "コンボが途切れた直後に10コンボする","flag_recovery",1,true);
-rekisoAddAch("hidden-both-50","日世50問ずつ",
+rekisoAddAch("hidden-both-50","バランス",
   "同じ日に日本史と世界史で50問ずつ解く","flag_both50",1,true);
-rekisoAddAch("hidden-history","更新履歴","更新履歴を開く","flag_history",1,true);
-rekisoAddAch("hidden-timeline","年表を開く","年表を開く","flag_timeline",1,true);
-rekisoAddAch("hidden-wrong-streak-10","10問連続不正解",
+rekisoAddAch("hidden-history","歴史を読む","更新履歴を開く","flag_history",1,true);
+rekisoAddAch("hidden-timeline","時を旅する","年表を開く","flag_timeline",1,true);
+rekisoAddAch("hidden-wrong-streak-10","嵐のあと",
   "10問連続で間違える","wrongStreak",10,true);
 
 function rekisoPoolKeys(){return ["japan"].concat(REGION_ORDER_KEYS);}
@@ -2419,20 +2419,20 @@ function rekisoApplyAnswer(q,correct,picked,prevP,wasWeak,comboBefore){
 }
 // 段階系実績は個別に並べず、1つのまとまり（数直線）で表示する
 const REKISO_ACH_GROUPS=[
-  ["正解","correct","問",["correct-10","correct-50","correct-100","correct-300","correct-500","correct-1000"]],
-  ["回答","answers","問",["answers-100","answers-500","answers-1000","answers-3000"]],
-  ["コンボ","bestCombo","",["combo-10","combo-30","combo-50","combo-100"]],
-  ["定着","retained","件",["retained-10","retained-50","retained-100","retained-300","retained-all"]],
-  ["日本史正解","japanCorrect","問",["japan-correct-50","japan-correct-100","japan-correct-300"]],
-  ["世界史正解","worldCorrect","問",["world-correct-50","world-correct-100","world-correct-300"]],
-  ["人物当て正解","personCorrect","問",["person-10","person-30","person-50"]],
-  ["苦手克服","weakOvercome","件",["weak-overcome-5","weak-overcome-10","weak-overcome-30"]],
-  ["連続日数","streak","日",["streak-3","streak-7","streak-14","streak-30"]],
-  ["年当て正解","formYearCorrect","問",["form-year-30","form-year-100"]],
-  ["並び替え正解","formOrderCorrect","問",["form-order-30","form-order-100"]],
-  ["出来事当て正解","formEventCorrect","問",["form-event-30","form-event-100"]]];
+  ["一歩ずつ","通算で正解した問題数","correct","問",["correct-10","correct-50","correct-100","correct-300","correct-500","correct-1000"]],
+  ["解いた数だけ","通算で解いた問題数","answers","問",["answers-100","answers-500","answers-1000","answers-3000"]],
+  ["連なり","最高コンボ数","bestCombo","",["combo-10","combo-30","combo-50","combo-100"]],
+  ["覚えた証","定着させた件数","retained","件",["retained-10","retained-50","retained-100","retained-300","retained-all"]],
+  ["日本の歩み","日本史で通算正解した問題数","japanCorrect","問",["japan-correct-50","japan-correct-100","japan-correct-300"]],
+  ["世界の歩み","世界史で通算正解した問題数","worldCorrect","問",["world-correct-50","world-correct-100","world-correct-300"]],
+  ["この人は誰","人物当てで通算正解した問題数","personCorrect","問",["person-10","person-30","person-50"]],
+  ["苦手を越えて","苦手を定着させた件数","weakOvercome","件",["weak-overcome-5","weak-overcome-10","weak-overcome-30"]],
+  ["毎日こつこつ","連続で解いた日数","streak","日",["streak-3","streak-7","streak-14","streak-30"]],
+  ["時の番人","年当てで通算正解した問題数","formYearCorrect","問",["form-year-30","form-year-100"]],
+  ["順番の達人","並び替えで通算正解した問題数","formOrderCorrect","問",["form-order-30","form-order-100"]],
+  ["出来事ハンター","出来事当てで通算正解した問題数","formEventCorrect","問",["form-event-30","form-event-100"]]];
 function rekisoAchById(id){return REKISO_ACHIEVEMENTS.find(a=>a.id===id);}
-function rekisoGroupHtml(label,metric,unit,ids,m,i){
+function rekisoGroupHtml(title,description,metric,unit,ids,m,i){
   const value=m[metric]||0;
   const tiers=ids.map(id=>{
     const a=rekisoAchById(id);
@@ -2463,10 +2463,11 @@ function rekisoGroupHtml(label,metric,unit,ids,m,i){
     :"全段階クリア";
   return `<li class="ach ach-group${doneCount===tiers.length?" on":""}"
       style="animation-delay:${Math.min(i*20,300)}ms">
-    <p class="ach-name">${doneCount?icon("trophy",15,"ic-accent"):icon("lock",15)}${escQ(label)}
+    <p class="ach-name">${doneCount?icon("trophy",15,"ic-accent"):icon("lock",15)}${escQ(title)}
       <span class="ach-group-count">${value}${unit} ・ ${doneCount}/${tiers.length}段階</span></p>
+    <p class="ach-desc">${escQ(description)}</p>
     <div class="ach-line" role="progressbar" aria-valuenow="${Math.round(pct)}"
-      aria-valuemin="0" aria-valuemax="100" aria-label="${escQ(label)}の進み具合">
+      aria-valuemin="0" aria-valuemax="100" aria-label="${escQ(title)}の進み具合">
       <span class="ach-line-fill gauge-grow" style="width:${pct}%"></span>${ticks}</div>
     <p class="ach-desc">${nextText}</p></li>`;
 }
@@ -2499,15 +2500,16 @@ function rekisoAchievementsHtml(){
   const unlocked=rekisoUnlockedCount();
   const m=rekisoMetrics();
   let idx=0;
-  const groupIds=new Set(REKISO_ACH_GROUPS.flatMap(g=>g[3]));
+  const groupIds=new Set(REKISO_ACH_GROUPS.flatMap(g=>g[4]));
   const regionIds=new Set(REKISO_REGION_ACH.map(([rk])=>`region-bold-${rk}`));
-  let items=REKISO_ACH_GROUPS.map(g=>rekisoGroupHtml(g[0],g[1],g[2],g[3],m,idx++)).join("");
+  let items=REKISO_ACH_GROUPS.map(g=>rekisoGroupHtml(g[0],g[1],g[2],g[3],g[4],m,idx++)).join("");
   // 地域太字制覇は地域ごとのチップでまとめる
   const regionDone=REKISO_REGION_ACH.filter(([rk])=>RG.unlocked[`region-bold-${rk}`]).length;
   items+=`<li class="ach ach-group${regionDone===REKISO_REGION_ACH.length?" on":""}"
       style="animation-delay:${Math.min(idx++*20,300)}ms">
-    <p class="ach-name">${regionDone?icon("trophy",15,"ic-accent"):icon("lock",15)}地域太字制覇
+    <p class="ach-name">${regionDone?icon("trophy",15,"ic-accent"):icon("lock",15)}世界一周
       <span class="ach-group-count">${regionDone}/${REKISO_REGION_ACH.length}地域</span></p>
+    <p class="ach-desc">地域ごとの太字を全て定着させる</p>
     <p class="ach-region-row">`+REKISO_REGION_ACH.map(([rk,label])=>{
       const r=m.regionBold[rk]||{done:0,total:0};
       const on=!!RG.unlocked[`region-bold-${rk}`];
