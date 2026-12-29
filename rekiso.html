@@ -502,6 +502,25 @@ body[data-heat="5"]::after{box-shadow:inset 0 0 125px 36px rgba(242,177,52,.6)}
 .ach-name{margin:0;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:700}
 .ach-desc{margin:4px 0 0;font-size:12px;line-height:1.5;color:var(--dim)}
 .ach-date{margin:4px 0 0;font-size:12px;font-weight:700;color:var(--known)}
+.ach-group{grid-column:1/-1;opacity:1}
+.ach-group-count{margin-left:auto;font-size:12px;font-weight:700;color:var(--dim);
+  font-variant-numeric:tabular-nums}
+.ach-line{position:relative;height:8px;margin:14px 6px 22px;border-radius:999px;
+  background:var(--border)}
+.ach-line-fill{display:block;height:100%;border-radius:999px;background:var(--accent)}
+.ach-tick{position:absolute;top:50%;transform:translate(-50%,-50%)}
+.ach-tick-dot{display:block;width:12px;height:12px;border-radius:999px;
+  border:2px solid var(--border);background:var(--surface)}
+.ach-tick.done .ach-tick-dot{border-color:var(--accent);background:var(--accent)}
+.ach-tick.next .ach-tick-dot{border-color:var(--accent)}
+.ach-tick-label{position:absolute;top:12px;left:50%;transform:translateX(-50%);
+  font-size:10px;font-weight:700;color:var(--dim);white-space:nowrap;
+  font-variant-numeric:tabular-nums}
+.ach-tick.done .ach-tick-label{color:var(--accent)}
+.ach-region-row{margin:10px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+.ach-region-chip{border:1px solid var(--border);border-radius:999px;padding:4px 10px;
+  font-size:12px;font-weight:700;color:var(--dim);font-variant-numeric:tabular-nums}
+.ach-region-chip.on{border-color:var(--accent);color:var(--accent);background:var(--surface)}
 .data-row{margin-top:24px;display:flex;flex-wrap:wrap;gap:8px}
 .data-btn{flex:1 1 auto;border-radius:999px;border:1.5px solid var(--border);
   background:var(--surface);color:var(--text);padding:12px 16px;min-height:48px;
@@ -2140,9 +2159,9 @@ rekisoAddAch("accuracy-80","正答率80%","50問以上解いて通算正答率80
 });
 rekisoAddAch("date-all","日付当て制覇","日付当て6件を全て正解する",
   "dateCorrectCount",6,false,m=>`${m.dateCorrectCount}/${m.dateTotal}`);
-rekisoAddAch("time-5","朝5時台の学習","朝5時台に解く","flag_time5",1);
-rekisoAddAch("time-0","深夜0時台の学習","深夜0時台に解く","flag_time0",1);
-rekisoAddAch("new-year","元日の学習","1月1日に解く","flag_newYear",1);
+rekisoAddAch("time-5","朝5時台の学習","朝5時台に解く","flag_time5",1,true);
+rekisoAddAch("time-0","深夜0時台の学習","深夜0時台に解く","flag_time0",1,true);
+rekisoAddAch("new-year","元日の学習","1月1日に解く","flag_newYear",1,true);
 rekisoAddAch("hidden-combo-500","500コンボ","500コンボに到達する","bestCombo",500,true);
 rekisoAddAch("hidden-itsme","隠しメッセージ","隠しメッセージを見る","flag_itsme",1,true);
 rekisoAddAch("hidden-giveup-10","わからない10回","「わからない」を10回選ぶ","giveUps",10,true);
@@ -2398,16 +2417,68 @@ function rekisoApplyAnswer(q,correct,picked,prevP,wasWeak,comboBefore){
   return {delta:actualDelta,newly,
     rankUp:rankAfter.index>rankBefore.index?rankAfter.name:null};
 }
-function rekisoStatsHtml(){
+// 段階系実績は個別に並べず、1つのまとまり（数直線）で表示する
+const REKISO_ACH_GROUPS=[
+  ["正解","correct","問",["correct-10","correct-50","correct-100","correct-300","correct-500","correct-1000"]],
+  ["回答","answers","問",["answers-100","answers-500","answers-1000","answers-3000"]],
+  ["コンボ","bestCombo","",["combo-10","combo-30","combo-50","combo-100"]],
+  ["定着","retained","件",["retained-10","retained-50","retained-100","retained-300","retained-all"]],
+  ["日本史正解","japanCorrect","問",["japan-correct-50","japan-correct-100","japan-correct-300"]],
+  ["世界史正解","worldCorrect","問",["world-correct-50","world-correct-100","world-correct-300"]],
+  ["人物当て正解","personCorrect","問",["person-10","person-30","person-50"]],
+  ["苦手克服","weakOvercome","件",["weak-overcome-5","weak-overcome-10","weak-overcome-30"]],
+  ["連続日数","streak","日",["streak-3","streak-7","streak-14","streak-30"]],
+  ["年当て正解","formYearCorrect","問",["form-year-30","form-year-100"]],
+  ["並び替え正解","formOrderCorrect","問",["form-order-30","form-order-100"]],
+  ["出来事当て正解","formEventCorrect","問",["form-event-30","form-event-100"]]];
+function rekisoAchById(id){return REKISO_ACHIEVEMENTS.find(a=>a.id===id);}
+function rekisoGroupHtml(label,metric,unit,ids,m,i){
+  const value=m[metric]||0;
+  const tiers=ids.map(id=>{
+    const a=rekisoAchById(id);
+    const at=a.id==="retained-all"?m.retainedTotal:a.threshold;
+    return {a,at,unlocked:!!RG.unlocked[a.id]};
+  });
+  const doneCount=tiers.filter(t=>t.unlocked).length;
+  const next=tiers.find(t=>!t.unlocked);
+  // 数直線：段階ごとに等間隔の区間を割り当て、区間内は値で進む
+  let pos=tiers.length;
+  for(let k=0;k<tiers.length;k++){
+    if(value<tiers[k].at){
+      const prev=k===0?0:tiers[k-1].at;
+      pos=k+(tiers[k].at>prev?(value-prev)/(tiers[k].at-prev):0);
+      break;
+    }
+  }
+  const pct=Math.min(100,pos/tiers.length*100);
+  const ticks=tiers.map((t,k)=>{
+    const left=(k+1)/tiers.length*100;
+    const cls=t.unlocked?"done":(next&&t.a.id===next.a.id?"next":"");
+    const tickLabel=t.a.id==="retained-all"?"全て":`${t.at}`;
+    return `<span class="ach-tick ${cls}" style="left:${left}%">`+
+      `<span class="ach-tick-dot"></span><span class="ach-tick-label">${escQ(tickLabel)}</span></span>`;
+  }).join("");
+  const nextText=next
+    ?`次は「${escQ(next.a.name)}」まであと ${Math.max(0,next.at-value)}${unit}`
+    :"全段階クリア";
+  return `<li class="ach ach-group${doneCount===tiers.length?" on":""}"
+      style="animation-delay:${Math.min(i*20,300)}ms">
+    <p class="ach-name">${doneCount?icon("trophy",15,"ic-accent"):icon("lock",15)}${escQ(label)}
+      <span class="ach-group-count">${value}${unit} ・ ${doneCount}/${tiers.length}段階</span></p>
+    <div class="ach-line" role="progressbar" aria-valuenow="${Math.round(pct)}"
+      aria-valuemin="0" aria-valuemax="100" aria-label="${escQ(label)}の進み具合">
+      <span class="ach-line-fill gauge-grow" style="width:${pct}%"></span>${ticks}</div>
+    <p class="ach-desc">${nextText}</p></li>`;
+}
+function rekisoRankHtml(){
   if(!REKISO_GAME||!RG)return "";
   const newly=rekisoCheckAchievements();
   newly.forEach(a=>toast(`実績解除！「${a.name}」`,a.description,"trophy"));
   const rank=rekisoRankOf(RG.points);
   const unlocked=rekisoUnlockedCount();
-  const m=rekisoMetrics();
   const pct=rank.next
     ?Math.min(100,Math.round((RG.points-rank.at)/(rank.next.at-rank.at)*100)):100;
-  let html=`<div class="panel"><h2>${icon("trophy",19,"ic-gold")}段位・ポイント</h2>
+  return `<div class="panel"><h2>${icon("trophy",19,"ic-gold")}段位・ポイント</h2>
     <dl class="stat-grid-3" style="margin-top:16px">
       <div class="stat-card"><dt>${icon("trophy",13,"ic-accent")}段位</dt>
         <dd>${escQ(rank.name)}</dd></div>
@@ -2421,25 +2492,58 @@ function rekisoStatsHtml(){
       <span class="mini-gauge-fill accent gauge-grow" style="width:${pct}%"></span></div>
     <p class="grow-note">${rank.next
       ?`次の段位「${escQ(rank.next.name)}」まであと ${rank.next.at-RG.points}pt`
-      :"最高位に到達したよ"} ・ 実績倍率 ${(1+0.01*unlocked).toFixed(2)}倍</p>
-    <h3 class="ach-head">実績 <span class="dim">${unlocked} / ${REKISO_ACHIEVEMENTS.length} 解除</span></h3>
-    <ul class="ach-list">`+
-    REKISO_ACHIEVEMENTS.map((a,i)=>{
+      :"最高位に到達したよ"} ・ 実績倍率 ${(1+0.01*unlocked).toFixed(2)}倍</p></div>`;
+}
+function rekisoAchievementsHtml(){
+  if(!REKISO_GAME||!RG)return "";
+  const unlocked=rekisoUnlockedCount();
+  const m=rekisoMetrics();
+  let idx=0;
+  const groupIds=new Set(REKISO_ACH_GROUPS.flatMap(g=>g[3]));
+  const regionIds=new Set(REKISO_REGION_ACH.map(([rk])=>`region-bold-${rk}`));
+  let items=REKISO_ACH_GROUPS.map(g=>rekisoGroupHtml(g[0],g[1],g[2],g[3],m,idx++)).join("");
+  // 地域太字制覇は地域ごとのチップでまとめる
+  const regionDone=REKISO_REGION_ACH.filter(([rk])=>RG.unlocked[`region-bold-${rk}`]).length;
+  items+=`<li class="ach ach-group${regionDone===REKISO_REGION_ACH.length?" on":""}"
+      style="animation-delay:${Math.min(idx++*20,300)}ms">
+    <p class="ach-name">${regionDone?icon("trophy",15,"ic-accent"):icon("lock",15)}地域太字制覇
+      <span class="ach-group-count">${regionDone}/${REKISO_REGION_ACH.length}地域</span></p>
+    <p class="ach-region-row">`+REKISO_REGION_ACH.map(([rk,label])=>{
+      const r=m.regionBold[rk]||{done:0,total:0};
+      const on=!!RG.unlocked[`region-bold-${rk}`];
+      return `<span class="ach-region-chip${on?" on":""}">${escQ(label)} ${r.done}/${r.total}</span>`;
+    }).join("")+`</p></li>`;
+  // 段階でも地域でもない通常実績（正答率・日付当て）
+  items+=REKISO_ACHIEVEMENTS
+    .filter(a=>!a.hidden&&!groupIds.has(a.id)&&!regionIds.has(a.id))
+    .map(a=>{
       const at=RG.unlocked[a.id];
-      if(a.hidden&&!at)
-        return `<li class="ach" style="animation-delay:${Math.min(i*20,300)}ms">
-          <p class="ach-name">${icon("lock",15)}？？？</p>
-          <p class="ach-desc">隠し実績</p></li>`;
       const date=at?new Date(at).toLocaleDateString("ja-JP",
         {year:"numeric",month:"numeric",day:"numeric"}):"";
       const progress=a.progress?a.progress(m)
         :(a.threshold>1?`${Math.min(m[a.metric]||0,a.threshold)}/${a.threshold}`:"");
-      return `<li class="ach${at?" on":""}" style="animation-delay:${Math.min(i*20,300)}ms">
+      return `<li class="ach${at?" on":""}" style="animation-delay:${Math.min(idx++*20,300)}ms">
         <p class="ach-name">${at?icon("trophy",15,"ic-accent"):icon("lock",15)}${escQ(a.name)}</p>
         <p class="ach-desc">${escQ(a.description)}${progress?`（${escQ(progress)}）`:""}</p>`+
         (at?`<p class="ach-date">${escQ(date)} 解除</p>`:"")+`</li>`;
-    }).join("")+`</ul></div>`;
-  return html;
+    }).join("");
+  // 隠し実績
+  items+=REKISO_ACHIEVEMENTS.filter(a=>a.hidden).map(a=>{
+    const at=RG.unlocked[a.id];
+    if(!at)
+      return `<li class="ach" style="animation-delay:${Math.min(idx++*20,300)}ms">
+        <p class="ach-name">${icon("lock",15)}？？？</p>
+        <p class="ach-desc">隠し実績</p></li>`;
+    const date=new Date(at).toLocaleDateString("ja-JP",
+      {year:"numeric",month:"numeric",day:"numeric"});
+    return `<li class="ach on" style="animation-delay:${Math.min(idx++*20,300)}ms">
+      <p class="ach-name">${icon("trophy",15,"ic-accent")}${escQ(a.name)}</p>
+      <p class="ach-desc">${escQ(a.description)}</p>
+      <p class="ach-date">${escQ(date)} 解除</p></li>`;
+  }).join("");
+  return `<div class="panel">
+    <h3 class="ach-head" style="margin-top:0">実績 <span class="dim">${unlocked} / ${REKISO_ACHIEVEMENTS.length} 解除</span></h3>
+    <ul class="ach-list">${items}</ul></div>`;
 }
 if(REKISO_GAME){
   let rawGame=null;
@@ -3688,7 +3792,7 @@ function groupRows(evs,keyOf,subject){
   }).join("")+`</ul>`;
 }
 function renderStats(){
-  return (REKISO_GAME?rekisoStatsHtml():"")+renderStatsBase();
+  return (REKISO_GAME?rekisoRankHtml():"")+renderStatsBase();
 }
 function renderStatsBase(){
   if(quizRegion==="all"){
@@ -3839,7 +3943,7 @@ function renderQuiz(){
   let html;
   if(currentTab==="grow")html=renderGrow();
   else if(currentTab==="list")html=renderList();
-  else if(currentTab==="stats")html=renderStats()+(NO_GAME?dataZoneHtml():"");
+  else if(currentTab==="stats")html=renderStats()+(NO_GAME?dataZoneHtml():"")+(REKISO_GAME?rekisoAchievementsHtml():"");
   else html=renderSolve();
   const cls=animateView?"view-enter":animateTab?"tab-enter":"";
   animateView=false;animateTab=false;
