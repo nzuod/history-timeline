@@ -2130,9 +2130,9 @@ const REKISO_REGION_ACH=[
   ["africa","アフリカ"],["seasia","東南アジア"],["india","インド"],
   ["southam","南アメリカ"],["japan","日本"]];
 const REKISO_ACHIEVEMENTS=[];
-function rekisoAddAch(id,name,description,metric,threshold,hidden,progress){
+function rekisoAddAch(id,name,description,metric,threshold,hidden,progress,tickLabel){
   REKISO_ACHIEVEMENTS.push({id,name,description,metric,threshold,
-    hidden:!!hidden,progress:progress||null});
+    hidden:!!hidden,progress:progress||null,tickLabel:tickLabel||null});
 }
 [10,50,100,300,500,1000].forEach(n=>rekisoAddAch(
   `correct-${n}`,`正解${n}問`,`通算${n}問正解する`,"correct",n));
@@ -2173,6 +2173,13 @@ rekisoAddAch("accuracy-80","正確無比","50問以上解いて通算正答率80
 });
 rekisoAddAch("date-all","暦の達人","日付当て6件を全て正解する",
   "dateCorrectCount",6,false,m=>`${m.dateCorrectCount}/${m.dateTotal}`);
+// 段位の段階実績。ポイント（段位の基準値）で判定するので、
+// 現在の段位からそのまま遡って解除される
+[["5級",500],["1級",4000],["初段",6000],["五段",25000],
+ ["十段",80000],["名人",100000],["達人",150000],["神位",200000]]
+ .forEach(([rank,at])=>rekisoAddAch(
+  `rank-${at}`,`${rank}到達`,`${rank}に到達する`,"points",at,
+  false,null,rank));
 rekisoAddAch("time-5","早起き","朝5時台に解く","flag_time5",1,true);
 rekisoAddAch("time-0","夜更かし","深夜0時台に解く","flag_time0",1,true);
 rekisoAddAch("new-year","あけましておめでとう","1月1日に解く","flag_newYear",1,true);
@@ -2295,6 +2302,7 @@ function rekisoMetrics(){
     dayAnswersMax:Math.max(today.answers||0,
       ...Object.values(c.days||{}).map(x=>x.answers||0),0),
     accuracy80:answers>=50&&correct/answers>=0.8?1:0,
+    points:RG.points||0,
     regionBold:d.regionBold};
   for(const [rk] of REKISO_REGION_ACH){
     const r=d.regionBold[rk]||{done:0,total:0};
@@ -2444,7 +2452,8 @@ const REKISO_ACH_GROUPS=[
   ["毎日こつこつ","連続で解いた日数","streak","日",["streak-3","streak-7","streak-14","streak-30"]],
   ["時の番人","年当てで通算正解した問題数","formYearCorrect","問",["form-year-30","form-year-100"]],
   ["順番の達人","並び替えで通算正解した問題数","formOrderCorrect","問",["form-order-30","form-order-100"]],
-  ["出来事ハンター","出来事当てで通算正解した問題数","formEventCorrect","問",["form-event-30","form-event-100"]]];
+  ["出来事ハンター","出来事当てで通算正解した問題数","formEventCorrect","問",["form-event-30","form-event-100"]],
+  ["段位の道","ポイントで上がる段位","points","pt",["rank-500","rank-4000","rank-6000","rank-25000","rank-80000","rank-100000","rank-150000","rank-200000"]]];
 function rekisoAchById(id){return REKISO_ACHIEVEMENTS.find(a=>a.id===id);}
 function rekisoGroupHtml(title,description,metric,unit,ids,m,i){
   const value=m[metric]||0;
@@ -2468,7 +2477,7 @@ function rekisoGroupHtml(title,description,metric,unit,ids,m,i){
   const ticks=tiers.map((t,k)=>{
     const left=(k+1)/tiers.length*100;
     const cls=t.unlocked?"done":(next&&t.a.id===next.a.id?"next":"");
-    const tickLabel=t.a.id==="retained-all"?"全て":`${t.at}`;
+    const tickLabel=t.a.tickLabel||(t.a.id==="retained-all"?"全て":`${t.at}`);
     return `<span class="ach-tick ${cls}" style="left:${left}%">`+
       `<span class="ach-tick-dot"></span><span class="ach-tick-label">${escQ(tickLabel)}</span></span>`;
   }).join("");
