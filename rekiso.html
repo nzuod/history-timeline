@@ -3993,7 +3993,7 @@ function renderQuiz(){
   let html;
   if(currentTab==="grow")html=renderGrow();
   else if(currentTab==="list")html=renderList();
-  else if(currentTab==="stats")html=renderStats()+(NO_GAME?dataZoneHtml():"")+(REKISO_GAME?rekisoAchievementsHtml():"");
+  else if(currentTab==="stats")html=renderStats()+(REKISO_GAME?rekisoAchievementsHtml():"")+(NO_GAME?dataZoneHtml():"");
   else html=renderSolve();
   const cls=animateView?"view-enter":animateTab?"tab-enter":"";
   animateView=false;animateTab=false;
