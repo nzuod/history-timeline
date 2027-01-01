@@ -2319,9 +2319,52 @@ function rekisoDefaultCounters(seed){
   }
   return c;
 }
+// 推移グラフ用の記録だけ（表示はまだ無い）。日別スナップショットと
+// 直近の正誤列を、既存の保存に乗せて軽く溜める
+function rekisoNormalizeHistory(raw){
+  const h={daily:[],recent:[]};
+  if(!raw||typeof raw!=="object")return h;
+  if(Array.isArray(raw.daily)){
+    for(const e of raw.daily){
+      if(e&&typeof e.d==="string")
+        h.daily.push({d:e.d,p:Math.max(0,Math.floor(e.p||0)),
+          a:Math.max(0,Math.floor(e.a||0)),c:Math.max(0,Math.floor(e.c||0))});
+    }
+    h.daily.sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:0);
+    if(h.daily.length>200)h.daily=h.daily.slice(-200);
+  }
+  if(Array.isArray(raw.recent))
+    h.recent=raw.recent.slice(-1000).map(x=>x?1:0);
+  return h;
+}
+function rekisoMergeHistory(cur,inc){
+  const a=rekisoNormalizeHistory(cur),b=rekisoNormalizeHistory(inc);
+  const byDate={};
+  for(const e of a.daily)byDate[e.d]=e;
+  for(const e of b.daily){
+    const old=byDate[e.d];
+    if(!old||e.a>old.a||(e.a===old.a&&e.p>old.p))byDate[e.d]=e;
+  }
+  const daily=Object.values(byDate).sort((x,y)=>x.d<y.d?-1:1).slice(-200);
+  return {daily,recent:b.recent.length>a.recent.length?b.recent:a.recent};
+}
+function rekisoRecordHistory(today,correct){
+  if(!RG.history)RG.history={daily:[],recent:[]};
+  const h=RG.history;
+  h.recent.push(correct?1:0);
+  if(h.recent.length>1000)h.recent.splice(0,h.recent.length-1000);
+  let last=h.daily[h.daily.length-1];
+  if(!last||last.d!==today){
+    last={d:today,p:RG.points,a:0,c:0};
+    h.daily.push(last);
+    if(h.daily.length>200)h.daily.splice(0,h.daily.length-200);
+  }
+  last.a++;if(correct)last.c++;
+  last.p=RG.points;
+}
 function rekisoNormalizeGame(raw,seed){
   const base={v:1,points:0,unlocked:{},seeded:!!seed,
-    counters:rekisoDefaultCounters(seed)};
+    counters:rekisoDefaultCounters(seed),history:{daily:[],recent:[]}};
   if(!raw||typeof raw!=="object")return base;
   const c=Object.assign(rekisoDefaultCounters(false),raw.counters||{});
   c.dateCorrect=(raw.counters&&raw.counters.dateCorrect)||{};
@@ -2329,7 +2372,8 @@ function rekisoNormalizeGame(raw,seed){
   c.flags=(raw.counters&&raw.counters.flags)||{};
   return {v:1,points:Math.max(0,Math.floor(raw.points||0)),
     unlocked:raw.unlocked&&typeof raw.unlocked==="object"?raw.unlocked:{},
-    seeded:raw.seeded!==undefined?!!raw.seeded:!!seed,counters:c};
+    seeded:raw.seeded!==undefined?!!raw.seeded:!!seed,counters:c,
+    history:rekisoNormalizeHistory(raw.history)};
 }
 let RG=null;
 function saveRekisoGame(){
@@ -2495,6 +2539,7 @@ function rekisoApplyAnswer(q,correct,picked,prevP,wasWeak,comboBefore){
   const pointsBefore=RG.points;
   RG.points=Math.max(0,RG.points+delta);
   const actualDelta=RG.points-pointsBefore;
+  rekisoRecordHistory(today,correct);
   const newly=rekisoCheckAchievements();
   saveRekisoGame();
   const rankAfter=rekisoRankOf(RG.points);
@@ -3858,6 +3903,11 @@ function bindReset(view){
       RG=rekisoNormalizeGame(null,false);
       RG.seeded=true;
       saveRekisoGame();
+    }else if(RG&&RG.history){
+      // 学習記録リセット: 正誤列と日別解答数を消す（ポイント推移は残す）
+      RG.history.recent=[];
+      for(const e of RG.history.daily){e.a=0;e.c=0;}
+      saveRekisoGame();
     }
     combo=0;sessionAnswered=0;sessionCorrect=0;resetConfirming=false;
     currentQ=null;poolEmpty=false;saveQuiz();renderQuiz();
@@ -4058,6 +4108,7 @@ function mergeWorldGame(incoming,legacyGameData){
         }
       }
     }
+    RG.history=rekisoMergeHistory(RG.history,inc.history);
     RG.seeded=true;
   }
   if(legacyGameData&&typeof legacyGameData==="object"){
